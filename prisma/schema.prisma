@@ -1,0 +1,179 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  name      String?
+  password  String
+  role      UserRole @default(USER)
+  bio       String?
+  avatar    String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  posts     Post[]
+  comments  Comment[]
+  likes     Like[]
+  
+  @@map("users")
+}
+
+model Category {
+  id          String @id @default(cuid())
+  name        String @unique
+  slug        String @unique
+  description String?
+  color       String? // Hex color code
+  section     Section // SPACE or OCEAN
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  posts Post[]
+  
+  @@map("categories")
+}
+
+model Tag {
+  id      String @id @default(cuid())
+  name    String @unique
+  slug    String @unique
+  section Section // SPACE or OCEAN
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  posts Post[]
+  
+  @@map("tags")
+}
+
+model Post {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  excerpt     String?
+  content     String      // Rich text content
+  coverImage  String?     // URL to cover image
+  published   Boolean     @default(false)
+  featured    Boolean     @default(false)
+  section     Section     // SPACE or OCEAN
+  readTime    Int?        // Estimated reading time in minutes
+  views       Int         @default(0)
+  
+  // SEO fields
+  metaTitle       String?
+  metaDescription String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  publishedAt DateTime?
+  
+  // Relations
+  author     User      @relation(fields: [authorId], references: [id])
+  authorId   String
+  category   Category? @relation(fields: [categoryId], references: [id])
+  categoryId String?
+  tags       Tag[]
+  comments   Comment[]
+  likes      Like[]
+  
+  @@map("posts")
+}
+
+model Comment {
+  id      String @id @default(cuid())
+  content String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId   String
+  
+  // Self-referencing for replies
+  parent   Comment? @relation("CommentReplies", fields: [parentId], references: [id])
+  parentId String?
+  replies  Comment[] @relation("CommentReplies")
+  
+  @@map("comments")
+}
+
+model Like {
+  id String @id @default(cuid())
+  
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
+  
+  @@unique([userId, postId])
+  @@map("likes")
+}
+
+model Newsletter {
+  id    String @id @default(cuid())
+  email String @unique
+  
+  createdAt DateTime @default(now())
+  
+  @@map("newsletter")
+}
+
+// Settings for the blog
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("settings")
+}
+
+// Analytics data
+model Analytics {
+  id     String   @id @default(cuid())
+  date   DateTime @unique @default(now())
+  views  Int      @default(0)
+  visits Int      @default(0)
+  
+  // Section-specific analytics
+  spaceViews  Int @default(0)
+  oceanViews  Int @default(0)
+  
+  @@map("analytics")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  EDITOR
+}
+
+enum Section {
+  SPACE
+  OCEAN
+}
